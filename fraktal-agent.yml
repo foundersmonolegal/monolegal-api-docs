@@ -1,0 +1,17 @@
+# Configuración de las pruebas automáticas del proyecto, generada a partir de los
+# archivos del repo (monolegal-api-docs, rama main); ajústala si hace falta.
+# - stacks: cómo se corren las pruebas unitarias.
+# - functionalTests: suite determinística contra el ambiente de pruebas desplegado;
+#   la URL llega en la variable de baseUrlEnv y los secretos listados se exponen al correrla.
+version: 1
+runner: ubuntu-latest
+# No detecté proyectos de pruebas: declara aquí el stack cuando existan.
+stacks: []
+# functionalTests:
+#   - name: api
+#     type: api
+#     baseUrlEnv: API_BASE_URL
+#     workdir: .
+#     test: <comando que corre la suite funcional y deja TRX/JUnit en $JULIA_RESULTS>
+#     results: trx
+#     secrets: [TEST_USER, TEST_PASSWORD]
