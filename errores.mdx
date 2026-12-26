@@ -1,0 +1,28 @@
+---
+title: "Errores"
+description: "Conoce el formato estándar de errores y el identificador de solicitud que devuelve el API Gateway de Monolegal."
+---
+
+Todas las respuestas de error del API Gateway utilizan una única estructura JSON para que tu integración pueda manejar fallos de manera predecible, sin exponer mensajes internos de la plataforma.
+
+## Estructura estándar de error
+
+```json
+{
+  "codigo": "token-invalido",
+  "mensaje": "El token de acceso no es válido o ha expirado.",
+  "detalle": null,
+  "idSolicitud": "req_01JEXAMPLE0000000000000000"
+}
+```
+
+| Campo | Tipo | Descripción |
+| --- | --- | --- |
+| `codigo` | `string` | Identificador estable en formato `kebab-case` para manejar el error por código. |
+| `mensaje` | `string` | Explicación clara en español orientada al integrador. |
+| `detalle` | `string \| null` | Información adicional del error cuando aplica; llega en `null` si no hay detalle extra. |
+| `idSolicitud` | `string` | Identificador único de trazabilidad correspondiente al encabezado `X-Request-Id`. |
+
+## Trazabilidad con `X-Request-Id`
+
+Cada respuesta de la API incluye el encabezado HTTP `X-Request-Id`. Si necesitas reportar un incidente en el [Centro de ayuda de Monolegal](https://helpcenter.monolegal.co), comparte ese identificador junto con la fecha y hora aproximada de la llamada.

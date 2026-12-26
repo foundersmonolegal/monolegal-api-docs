@@ -1,20 +1,43 @@
 ---
-title: "Introduction"
-description: "Welcome to your project"
+title: "Monolegal API"
+sidebarTitle: "Inicio"
+description: "Conecta tus sistemas con la vigilancia judicial de Monolegal mediante una API única, predecible y en español."
 ---
 
-Write a short description of your product here. What it does, who it's for, and what they can accomplish with it.
+El **API Gateway de Monolegal** expone una interfaz única sobre HTTPS para que integres el seguimiento de procesos judiciales en Colombia con tus aplicaciones internas, sin preocuparte por los servicios internos de la plataforma.
 
-<Check>
-  Ready to make this your own? Start by editing this page. Update your `docs.json` file to customize your site. Then fill out the [Quickstart](/quickstart) page.
-</Check>
+**URL base:** `https://api.monolegal.co/v1`
 
-<Card title="Quickstart" icon="rocket" href="/quickstart">
-  This card links to the quickstart page in your project.
-</Card>
-<Card title="Components" icon="puzzle-piece" href="https://mintlify.com/docs/components">
-  Add cards, callouts, steps, tabs, and more to design and structure your pages.
-</Card>
-<Card title="Settings" icon="gear" href="https://mintlify.com/docs/organize/settings">
-  Set your site name, branding, and navigation in the `docs.json` file.
-</Card>
+## Por dónde empezar
+
+Explora las secciones disponibles en esta primera entrega para autenticarte, listar tus procesos y manejar errores de forma consistente.
+
+<Columns cols={2}>
+  <Card title="Primeros pasos" icon="rocket" href="/primeros-pasos">
+    Conoce los requisitos previos y el flujo mínimo para realizar tu primera solicitud a la API.
+  </Card>
+  <Card title="Autenticación" icon="key" href="/autenticacion">
+    Obtén tu token de acceso con tus credenciales del portal y envíalo en cada petición.
+  </Card>
+  <Card title="Listar procesos" icon="scale-balanced" href="/referencia/procesos/listar-procesos">
+    Consulta el listado paginado de los procesos judiciales registrados en tu cuenta.
+  </Card>
+  <Card title="Errores" icon="circle-exclamation" href="/errores">
+    Revisa la estructura uniforme de respuestas de error y el encabezado de trazabilidad `X-Request-Id`.
+  </Card>
+</Columns>
+
+## Cómo está organizada la documentación
+
+Esta documentación refleja la arquitectura completa de la plataforma API de Monolegal para que sepas qué está disponible hoy y qué se incorporará en las próximas entregas.
+
+| Sección | Estado | Qué encuentras |
+| --- | --- | --- |
+| **Inicio**, **Primeros pasos**, **Autenticación**, **Procesos** y **Errores** | Disponible | Base de integración, obtención de token, listado de procesos y contrato de errores. |
+| **Guías** | Próximamente | Recorridos prácticos para registrar procesos, consultar actuaciones, recibir cambios del día, descargar documentos y eliminar procesos. |
+| **Referencia de la API (10 grupos)** | En despliegue progresivo | Especificación por recurso agrupada en los 10 módulos funcionales del API Gateway. |
+| **Valores fijos** y **Registro de cambios** | Próximamente | Catálogo de códigos de fuente, estados y bitácora de novedades de la API. |
+
+## ¿Necesitas ayuda?
+
+Si tienes dudas sobre tu cuenta o sobre el alcance del servicio, consulta el [Centro de ayuda de Monolegal](https://helpcenter.monolegal.co).

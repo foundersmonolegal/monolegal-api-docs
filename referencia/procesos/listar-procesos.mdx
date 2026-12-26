@@ -1,0 +1,19 @@
+---
+title: "Listar procesos"
+description: "Endpoint GET /v1/procesos para consultar de forma paginada los procesos judiciales de tu cuenta."
+---
+
+Este recurso devuelve el listado paginado de los procesos judiciales vigilados en tu cuenta de Monolegal, ordenados por fecha del último cambio.
+
+## Resumen del recurso
+
+- **Método y ruta:** `GET /v1/procesos`
+- **URL base:** `https://api.monolegal.co/v1`
+- **Autenticación:** requerida (`Authorization: Bearer <token>`)
+- **Paginación:** `pagina` desde `1`, `tamano` de `20` por defecto y máximo `100`
+
+<Note>
+  La especificación detallada de parámetros, esquema de respuesta y ejemplos generados desde el contrato OpenAPI se integrará en la siguiente entrega de documentación.
+</Note>
+
+Para ver el panorama completo de operaciones sobre expedientes, consulta [Procesos](/procesos/vision-general).

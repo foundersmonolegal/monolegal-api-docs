@@ -2,72 +2,150 @@
   "$schema": "https://mintlify.com/docs.json",
   "theme": "mint",
   "version": 2,
-  "name": "Mintlify Starter Kit",
-  "colors": {
-    "primary": "#16A34A",
-    "light": "#07C983",
-    "dark": "#15803D"
+  "name": "Monolegal API",
+  "description": "Documentación oficial del API Gateway de Monolegal",
+  "appearance": {
+    "default": "light",
+    "strict": true
   },
-  "favicon": "/favicon.svg",
-  "navigation": {
-    "pages": [
-      {
-        "group": "Getting Started",
-        "pages": [
-          "index",
-          "quickstart"
-        ]
-      }
-    ],
-    "global": {
-      "anchors": [
-        {
-          "anchor": "Documentation",
-          "href": "https://mintlify.com/docs",
-          "icon": "book-open-cover"
-        },
-        {
-          "anchor": "Blog",
-          "href": "https://mintlify.com/blog",
-          "icon": "newspaper"
-        }
-      ]
+  "background": {
+    "color": {
+      "light": "#FFFFFF"
     }
   },
+  "colors": {
+    "primary": "#9AD306",
+    "light": "#0088CC",
+    "dark": "#486907"
+  },
+  "fonts": {
+    "family": "DM Sans"
+  },
   "logo": {
-    "light": "/logo/light.svg",
-    "dark": "/logo/dark.svg"
+    "light": "/logo/Logo-monoleal-WEB.svg",
+    "dark": "/logo/Logo-monoleal-WEB.svg"
+  },
+  "search": {
+    "prompt": "Buscar en la documentación..."
+  },
+  "api": {
+    "playground": {
+      "display": "none"
+    }
   },
   "navbar": {
     "links": [
       {
-        "label": "Support",
-        "href": "mailto:support@mintlify.com"
+        "label": "Centro de ayuda",
+        "href": "https://helpcenter.monolegal.co"
       }
-    ],
-    "primary": {
-      "type": "button",
-      "label": "Dashboard",
-      "href": "https://app.mintlify.com"
-    }
+    ]
   },
-  "contextual": {
-    "options": [
-      "copy",
-      "view",
-      "chatgpt",
-      "claude",
-      "perplexity",
-      "mcp",
-      "cursor",
-      "vscode"
+  "navigation": {
+    "languages": [
+      {
+        "language": "es",
+        "default": true,
+        "pages": [
+          "index",
+          "primeros-pasos",
+          "autenticacion",
+          "procesos/vision-general",
+          {
+            "group": "Guías",
+            "pages": [
+              "guias/registrar-procesos",
+              "guias/consultar-actuaciones",
+              "guias/cambios-del-dia",
+              "guias/descargar-documentos",
+              "guias/eliminar-procesos"
+            ]
+          },
+          {
+            "group": "Referencia de la API",
+            "pages": [
+              {
+                "group": "1. Autenticación y cuenta",
+                "pages": [
+                  "referencia/autenticacion-y-cuenta/obtener-token",
+                  "referencia/autenticacion-y-cuenta/cuenta"
+                ]
+              },
+              {
+                "group": "2. Procesos",
+                "pages": [
+                  "referencia/procesos/listar-procesos",
+                  "referencia/procesos/proximamente"
+                ]
+              },
+              {
+                "group": "3. Acciones sobre un proceso",
+                "pages": [
+                  "referencia/acciones-proceso/proximamente"
+                ]
+              },
+              {
+                "group": "4. Documentos",
+                "pages": [
+                  "referencia/documentos/proximamente"
+                ]
+              },
+              {
+                "group": "5. Registro de procesos",
+                "pages": [
+                  "referencia/registro-procesos/proximamente"
+                ]
+              },
+              {
+                "group": "6. Eliminación",
+                "pages": [
+                  "referencia/eliminacion/proximamente"
+                ]
+              },
+              {
+                "group": "7. Notificaciones de cambios",
+                "pages": [
+                  "referencia/notificaciones/proximamente"
+                ]
+              },
+              {
+                "group": "8. Cambios del día",
+                "pages": [
+                  "referencia/cambios-del-dia/proximamente"
+                ]
+              },
+              {
+                "group": "9. Resultado de la consulta y costos",
+                "pages": [
+                  "referencia/consultas-y-costos/proximamente"
+                ]
+              },
+              {
+                "group": "10. Catálogos",
+                "pages": [
+                  "referencia/catalogos/proximamente"
+                ]
+              }
+            ]
+          },
+          "valores-fijos",
+          "errores",
+          "registro-de-cambios"
+        ]
+      }
     ]
   },
   "footer": {
-    "socials": {
-      "x": "https://x.com/mintlify",
-      "github": "https://github.com/mintlify",
-      "linkedin": "https://linkedin.com/company/mintlify"
-    }
+    "links": [
+      {
+        "header": "© 2026 Monolegal",
+        "items": [
+          {
+            "label": "Centro de ayuda",
+            "href": "https://helpcenter.monolegal.co"
+          }
+        ]
+      }
+    ]
   }
 }

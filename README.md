@@ -1,55 +1,44 @@
-# Mintlify Starter Kit
+# Documentación oficial del API Gateway de Monolegal
 
-Use the starter kit to get your docs deployed and ready to customize.
+Este repositorio contiene el sitio de documentación técnica de la API pública de **Monolegal** (`https://api.monolegal.co/v1`), construido con [Mintlify](https://mintlify.com) en español y alineado con el *Manual de colores de Monolegal*.
 
-Click the green **Use this template** button at the top of this repo to copy the Mintlify starter kit. The starter kit contains examples with
+## Estructura del proyecto
 
-- Guide pages
-- Navigation
-- Customizations
-- API reference pages
-- Use of popular components
+- `docs.json`: manifiesto principal de navegación, identidad de marca, tipografía (`DM Sans`), modo claro estricto y configuración pública.
+- `logo/Logo-monoleal-WEB.svg`: logotipo vectorial oficial de Monolegal para fondo claro (sin modificaciones).
+- `estilos/monolegal.css`: tokens visuales del manual de marca (`#9AD306`, `#0088CC`, `#486907`, `#353535`, `#606060`, `#FFFFFF`).
+- `index.mdx`: página de inicio y accesos rápidos.
+- `primeros-pasos.mdx`, `autenticacion.mdx`, `procesos/vision-general.mdx`, `errores.mdx`: secciones principales del ciclo inicial.
+- `guias/`: guías paso a paso de los flujos de integración.
+- `referencia/`: referencia de la API organizada en los 10 grupos funcionales de la plataforma.
+- `valores-fijos.mdx` y `registro-de-cambios.mdx`: catálogos de valores constantes e historial de cambios.
+- `scripts/validar-sitio.mjs`: validador unitario determinista del contrato visual, navegación e higiene de contenido.
 
-**[Follow the full quickstart guide](https://starter.mintlify.com/quickstart)**
+## Requisitos locales
 
-## AI-assisted writing
+- Node.js 20 o superior.
 
-Set up your AI coding tool to work with Mintlify:
+## Comandos de desarrollo y validación
+
+Validar el contrato de marca, la integridad del logotipo y el árbol de navegación:
 
 ```bash
-npx skills add https://mintlify.com/docs
+node scripts/validar-sitio.mjs
 ```
 
-This command installs Mintlify's documentation skill for your configured AI tools like Claude Code, Cursor, Windsurf, and others. The skill includes component reference, writing standards, and workflow guidance.
+Validar el esquema y enlaces de Mintlify:
 
-See the guides for [Claude Code](https://www.mintlify.com/docs/guides/claude-code), [Codex](https://www.mintlify.com/docs/guides/codex), [Cursor](https://www.mintlify.com/docs/guides/cursor), and [Devin Desktop](https://www.mintlify.com/docs/guides/devin-desktop) for tool-specific setup.
-
-## Development
-
-Install the [Mintlify CLI](https://www.npmjs.com/package/mint) to preview your documentation changes locally. To install, use the following command:
-
-```
-npm i -g mint
+```bash
+npx --yes mint validate
+npx --yes mint broken-links
 ```
 
-Run the following command at the root of your documentation, where your `docs.json` is located:
+Levantar la vista previa local en `http://localhost:3000`:
 
+```bash
+npx --yes mint dev
 ```
-mint dev
-```
 
-View your local preview at `http://localhost:3000`.
+## Soporte
 
-## Publishing changes
-
-Install our GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app) to propagate changes from your repo to your deployment. Changes are deployed to production automatically after pushing to the default branch.
-
-## Need help?
-
-### Troubleshooting
-
-- If your dev environment isn't running: Run `mint update` to ensure you have the most recent version of the CLI.
-- If a page loads as a 404: Make sure you are running in a folder with a valid `docs.json`.
-
-### Resources
-- [Mintlify documentation](https://mintlify.com/docs)
+Para consultas sobre el servicio o la integración, visita el [Centro de ayuda de Monolegal](https://helpcenter.monolegal.co).
