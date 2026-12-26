@@ -1,0 +1,24 @@
+---
+title: "Primeros pasos"
+description: "Conoce el flujo básico para empezar a consumir el API Gateway de Monolegal."
+---
+
+Para integrarte con el **API Gateway de Monolegal** necesitas una cuenta activa en el portal de Expediente Digital. Todas las peticiones se envían por HTTPS hacia `https://api.monolegal.co/v1` y devuelven respuestas en formato JSON con nombres de campos en español (`camelCase`) y fechas en formato ISO 8601 con zona horaria `America/Bogota`.
+
+## Flujo mínimo de integración
+
+1. **Solicita un token de acceso:** envía tus credenciales al endpoint de autenticación descrito en [Autenticación](/autenticacion).
+2. **Incluye el token en cada consulta:** agrega el encabezado `Authorization: Bearer <tu_token>` en tus llamadas autenticadas.
+3. **Consulta tus procesos:** comienza listando tus procesos con paginación desde [Procesos](/procesos/vision-general) o directamente en [Listar procesos](/referencia/procesos/listar-procesos).
+4. **Controla los errores de forma uniforme:** interpreta las respuestas de error y conserva el encabezado `X-Request-Id` según se explica en [Errores](/errores).
+
+## Siguientes pasos
+
+<Columns cols={2}>
+  <Card title="Configurar autenticación" icon="key" href="/autenticacion">
+    Revisa cómo solicitar y renovar tu token de sesión.
+  </Card>
+  <Card title="Explorar Procesos" icon="folder-open" href="/procesos/vision-general">
+    Conoce las operaciones disponibles y próximas sobre procesos judiciales.
+  </Card>
+</Columns>

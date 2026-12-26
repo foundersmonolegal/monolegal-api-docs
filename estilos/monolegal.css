@@ -1,0 +1,205 @@
+/* Identidad visual oficial de Monolegal · Manual de colores v1.0 */
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap");
+
+:root,
+:root .light,
+:root .light-theme {
+  --monolegal-brand: #9AD306;
+  --monolegal-brand-dark: #486907;
+  --monolegal-brand-soft: #F9FFF9;
+  --monolegal-complementary: #0088CC;
+  --monolegal-complementary-hover: #006CA3;
+  --monolegal-complementary-soft: #F1FAFF;
+  --monolegal-text-primary: #353535;
+  --monolegal-text-secondary: #606060;
+  --monolegal-surface: #FFFFFF;
+  --monolegal-surface-muted: #F9F9F9;
+  --monolegal-border: #E2E8F0;
+
+  /* Mapeo directo sobre variables semánticas de Mintlify v2 en modo claro */
+  --text-main-strong: var(--monolegal-text-primary);
+  --text-main-base: var(--monolegal-text-primary);
+  --text-main-weak: var(--monolegal-text-secondary);
+  --text-brand-base: var(--monolegal-brand-dark);
+  --link-text: var(--monolegal-complementary);
+}
+
+html,
+body {
+  background-color: var(--monolegal-surface);
+  color: var(--monolegal-text-primary);
+  font-family: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  overflow-x: clip;
+}
+
+/* Jerarquía tipográfica principal (#353535 · Manual de colores p. 4) */
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+[data-layout-item="page-title"],
+.folium :is(h1, h2, h3, h4, h5, h6),
+.folium strong {
+  color: var(--monolegal-text-primary);
+  font-family: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  overflow-wrap: break-word;
+}
+
+/* Los enlaces ancla internos de títulos conservan #353535 y nunca se tiñen de azul */
+a[data-component-item="heading-anchor"],
+a[data-component-item="heading-anchor"]:hover,
+:is(h1, h2, h3, h4, h5, h6) > a:not([data-component-item="card-link"]),
+:is(h1, h2, h3, h4, h5, h6) > a:not([data-component-item="card-link"]):hover {
+  color: var(--monolegal-text-primary) !important;
+  text-decoration: none;
+}
+
+h1,
+[data-layout-item="page-title"] {
+  font-weight: 700;
+}
+
+.folium :is(h2, h3) {
+  font-weight: 500;
+}
+
+.folium p,
+.folium li,
+[data-component-item="docs-table-cell"] {
+  color: var(--monolegal-text-primary);
+}
+
+/* Texto secundario y descripciones (#606060 · Manual de colores p. 4) */
+[data-layout-item="eyebrow"],
+[data-layout-item="page-description"],
+[data-layout-item="page-description"] p,
+[data-component-item="card-description"],
+[data-component-item="card-description"] p,
+[data-layout-item="pagination"] a,
+[data-layout-item="footer-link"],
+[data-layout-item="powered-by"],
+.folium blockquote,
+.folium figcaption {
+  color: var(--monolegal-text-secondary);
+}
+
+/* Enlaces de contenido y acciones complementarias (#0088CC · Manual de colores p. 4 y p. 6) */
+.folium a:not([data-component-item="heading-anchor"]):not([data-component-item="card-link"]):not([data-layout-item^="pagination"]):not([role="tab"]),
+[data-component-item="card-title"],
+a[data-component-item="card-link"],
+[data-layout-item="navbar-links"] a[href^="https://helpcenter.monolegal.co"] {
+  color: var(--monolegal-complementary);
+  text-decoration-color: rgba(0, 136, 204, 0.35);
+}
+
+.folium a:not([data-component-item="heading-anchor"]):not([data-component-item="card-link"]):not([data-layout-item^="pagination"]):not([role="tab"]):hover,
+a[data-component-item="card-link"]:hover,
+[data-component-item="card"]:hover [data-component-item="card-title"],
+[data-layout-item="navbar-links"] a[href^="https://helpcenter.monolegal.co"]:hover,
+[data-layout-item="pagination"] a:hover,
+[data-layout-item="footer-link"]:hover {
+  color: var(--monolegal-complementary-hover);
+  text-decoration-color: var(--monolegal-complementary-hover);
+}
+
+/* Tarjetas de portada con acento de marca #9AD306 e ícono accesible #486907 */
+[data-component-item="card"] {
+  background-color: var(--monolegal-surface);
+  box-shadow: inset 0 0 0 1px var(--monolegal-border), inset 0 2px 0 0 var(--monolegal-brand);
+}
+
+[data-component-item="card"]:hover,
+[data-component-item="card"]:focus-within {
+  background-color: var(--monolegal-brand-soft);
+  box-shadow: inset 0 0 0 1.5px var(--monolegal-brand), inset 0 2px 0 0 var(--monolegal-brand);
+}
+
+/* Elementos activos de navegación con contraste accesible (#486907 sobre fondo claro) */
+[data-layout-item="sidebar-item"][aria-current="page"],
+[data-layout-item="table-of-contents-item"][data-active="true"],
+[aria-current="page"] {
+  color: var(--monolegal-brand-dark) !important;
+  font-weight: 500;
+}
+
+/* Bloques informativos ("Próximamente" y notas) con azul complementario suave (#F1FAFF) */
+[data-component-item="alert"] {
+  background-color: var(--monolegal-complementary-soft);
+  border-color: var(--monolegal-border);
+  --alert-icon: var(--monolegal-complementary);
+}
+
+[data-component-item="alert-title"] {
+  color: var(--monolegal-text-primary);
+}
+
+[data-component-item="alert-description"],
+[data-component-item="alert-description"] p {
+  color: var(--monolegal-text-secondary);
+}
+
+/* Preservación estricta del logotipo original sin alteración cromática ni recorte */
+[data-layout-item="navbar"] {
+  background-color: var(--monolegal-surface);
+}
+
+img[src*="Logo-monoleal-WEB.svg"] {
+  filter: none !important;
+  mix-blend-mode: normal !important;
+  object-fit: contain;
+  width: auto;
+  max-width: 100%;
+  height: 30px;
+}
+
+/* Legibilidad, tablas sin corte silábico y prevención de desbordamientos en móvil (360px - 390px) */
+nav,
+aside,
+main,
+article {
+  min-width: 0;
+}
+
+[data-layout-item="sidebar"] a,
+[data-layout-item="sidebar"] button,
+nav a,
+nav button {
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+[data-component-item="docs-table-content"] {
+  --docs-table-wrap: normal;
+  --docs-table-line: var(--monolegal-border);
+  --docs-table-head-bg: var(--monolegal-surface-muted);
+  table-layout: auto;
+  width: 100%;
+}
+
+[data-component-item="docs-table-content"] th {
+  width: auto;
+  color: var(--monolegal-text-secondary);
+  background-color: var(--monolegal-surface-muted);
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+[data-component-item="docs-table-content"] td {
+  width: auto;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+[data-component-item="docs-table-content"] :is(td, th) :is(code, a) {
+  overflow-wrap: break-word;
+}
+
+/* Aviso legal del pie de página */
+[data-layout-item="footer-column"] h2,
+footer h2,
+footer h3,
+footer h4 {
+  color: var(--monolegal-text-primary);
+}

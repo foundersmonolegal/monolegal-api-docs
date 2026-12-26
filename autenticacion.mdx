@@ -1,0 +1,24 @@
+---
+title: "Autenticación"
+description: "Usa el token JWT de tu cuenta de Monolegal para autenticar cada solicitud al API Gateway."
+---
+
+El API Gateway de Monolegal utiliza el mismo **token JWT** del portal de Expediente Digital. No necesitas generar llaves adicionales ni configurar un proveedor OAuth separado.
+
+## Cómo funciona
+
+1. Envía una solicitud `POST` a `/v1/auth/token` con las credenciales de tu cuenta para obtener un token vigente.
+2. Envía el token en el encabezado HTTP `Authorization` en cada petición protegida:
+
+```http
+Authorization: Bearer <tu_token_jwt>
+```
+
+3. Cuando el token expire, solicita uno nuevo con el mismo endpoint de autenticación.
+
+## Recomendaciones de seguridad
+
+- Almacena tus credenciales y tokens únicamente en variables de entorno o en el gestor de secretos de tu aplicación.
+- Nunca publiques tokens en repositorios, registros de consola ni capturas de pantalla.
+
+Consulta el detalle del recurso en [Obtener token](/referencia/autenticacion-y-cuenta/obtener-token).
