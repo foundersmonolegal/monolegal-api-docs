@@ -1,0 +1,102 @@
+<CodeGroup>
+```bash cURL
+curl --request GET \
+  --url 'https://api.monolegal.co/v1/procesos?pagina=1&tamano=20' \
+  --header 'Accept: application/json' \
+  --header 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5MDAwMSIsImV4cCI6MTgwMzI5OTQwMH0.firma_ficticia_ejemplo'
+```
+
+```javascript JavaScript
+const token =
+  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5MDAwMSIsImV4cCI6MTgwMzI5OTQwMH0.firma_ficticia_ejemplo";
+
+const parametros = new URLSearchParams({
+  pagina: "1",
+  tamano: "20",
+});
+
+const respuesta = await fetch(
+  `https://api.monolegal.co/v1/procesos?${parametros}`,
+  {
+    method: "GET",
+    headers: {
+      Accept: "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+  }
+);
+
+const datos = await respuesta.json();
+if (!respuesta.ok) {
+  throw new Error(`${datos.codigo}: ${datos.mensaje} (${datos.idSolicitud})`);
+}
+
+console.log(
+  `Página ${datos.pagina} de ${datos.paginas} (${datos.total} procesos):`,
+  datos.procesos
+);
+```
+
+```python Python
+import requests
+
+token = (
+    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9."
+    "eyJzdWIiOiI5MDAwMSIsImV4cCI6MTgwMzI5OTQwMH0."
+    "firma_ficticia_ejemplo"
+)
+
+respuesta = requests.get(
+    "https://api.monolegal.co/v1/procesos",
+    params={"pagina": 1, "tamano": 20},
+    headers={
+        "Accept": "application/json",
+        "Authorization": f"Bearer {token}",
+    },
+    timeout=30,
+)
+
+datos = respuesta.json()
+if not respuesta.ok:
+    raise RuntimeError(
+        f"{datos['codigo']}: {datos['mensaje']} ({datos['idSolicitud']})"
+    )
+
+print(
+    f"Página {datos['pagina']} de {datos['paginas']} ({datos['total']} procesos)"
+)
+for proceso in datos["procesos"]:
+    print(proceso["radicado"], "-", proceso["despacho"])
+```
+
+```csharp C#
+using System.Net.Http.Headers;
+using System.Text.Json;
+
+const string token =
+    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5MDAwMSIsImV4cCI6MTgwMzI5OTQwMH0.firma_ficticia_ejemplo";
+
+using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
+client.DefaultRequestHeaders.Accept.ParseAdd("application/json");
+client.DefaultRequestHeaders.Authorization =
+    new AuthenticationHeaderValue("Bearer", token);
+
+var respuesta = await client.GetAsync(
+    "https://api.monolegal.co/v1/procesos?pagina=1&tamano=20");
+
+var contenido = await respuesta.Content.ReadAsStringAsync();
+using var documento = JsonDocument.Parse(contenido);
+
+if (!respuesta.IsSuccessStatusCode)
+{
+    var codigo = documento.RootElement.GetProperty("codigo").GetString();
+    var idSolicitud = documento.RootElement.GetProperty("idSolicitud").GetString();
+    throw new InvalidOperationException($"{codigo} ({idSolicitud})");
+}
+
+var total = documento.RootElement.GetProperty("total").GetInt32();
+var paginas = documento.RootElement.GetProperty("paginas").GetInt32();
+var procesos = documento.RootElement.GetProperty("procesos");
+Console.WriteLine($"Total: {total} procesos en {paginas} página(s). En esta página: {procesos.GetArrayLength()}");
+```
+</CodeGroup>

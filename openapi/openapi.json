@@ -1,0 +1,728 @@
+{
+  "openapi": "3.0.4",
+  "info": {
+    "title": "Monolegal API Gateway",
+    "description": "API pública unificada de Monolegal para consulta de procesos judiciales en Colombia. Contrato base del Ciclo 1 que expone exclusivamente la obtención de token JWT (POST /v1/auth/token) y el listado paginado de procesos (GET /v1/procesos) con nombres en español camelCase, identificadores como texto, fechas ISO 8601 en zona America/Bogota, valores nulos explícitos, encabezado de correlación X-Request-Id y formato único de error.",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "https://api.monolegal.co",
+      "description": "Servidor principal del API Gateway de Monolegal"
+    }
+  ],
+  "paths": {
+    "/v1/auth/token": {
+      "post": {
+        "tags": [
+          "Autenticación"
+        ],
+        "summary": "Obtener token de acceso JWT",
+        "description": "Autentica al integrador contra apiexpedientedigital (POST /api/Login) y retorna el JWT de sesión junto con su fecha de vencimiento derivada del atributo exp en zona horaria America/Bogota. Endpoint público: no requiere encabezado Authorization. Cuando la clave fija del servicio interno está configurada en entorno, el gateway la envía internamente sin exponerla. Un rechazo de credenciales (HTTP 401 interno o HTTP 200 con success en false o sin token) responde 401 credenciales-invalidas con mensaje genérico; un HTTP 400 o 403 interno se traduce a 502 servicio-con-error.",
+        "operationId": "obtenerToken",
+        "requestBody": {
+          "description": "Credenciales de acceso del usuario en Monolegal.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SolicitudToken"
+              },
+              "example": {
+                "email": "integraciones@firmaejemplo.co",
+                "password": "ClaveEjemplo2026!"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Autenticación exitosa. Retorna el token JWT y su fecha de vencimiento en zona America/Bogota.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaToken"
+                },
+                "examples": {
+                  "exitoso": {
+                    "summary": "Token con fecha de vencimiento",
+                    "value": {
+                      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5MDAwMSIsImV4cCI6MTgwMzI5OTQwMH0.firma_ficticia_ejemplo",
+                      "expiraEn": "2027-02-22T07:30:00-05:00"
+                    }
+                  },
+                  "sinVencimiento": {
+                    "summary": "Token sin atributo exp",
+                    "value": {
+                      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5MDAwMiJ9.firma_ficticia_sin_exp",
+                      "expiraEn": null
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Solicitud inválida por campos obligatorios faltantes, formato de correo inválido o cuerpo JSON mal formado.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                },
+                "example": {
+                  "codigo": "solicitud-invalida",
+                  "mensaje": "Los datos de la solicitud no son válidos.",
+                  "detalle": "El campo email es obligatorio y debe tener formato válido.",
+                  "idSolicitud": "req-0193f8a2b4c1"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciales inválidas o cuenta inactiva. El mensaje es genérico para no revelar si falló el correo o la contraseña.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                },
+                "example": {
+                  "codigo": "credenciales-invalidas",
+                  "mensaje": "Las credenciales proporcionadas no son válidas.",
+                  "detalle": null,
+                  "idSolicitud": "req-0193f8a2b4c6"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno inesperado en el gateway.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                },
+                "example": {
+                  "codigo": "error-interno",
+                  "mensaje": "Ocurrió un error interno al procesar la solicitud.",
+                  "detalle": null,
+                  "idSolicitud": "req-0193f8a2b4c8"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "El servicio interno apiexpedientedigital respondió con error inesperado (5xx, 400 o 403 interno) o una carga no interpretable.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                },
+                "example": {
+                  "codigo": "servicio-con-error",
+                  "mensaje": "El servicio de autenticación no pudo completar la solicitud.",
+                  "detalle": null,
+                  "idSolicitud": "req-0193f8a2b4c9"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "El servicio interno apiexpedientedigital superó el tiempo máximo de espera configurado.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                },
+                "example": {
+                  "codigo": "tiempo-agotado",
+                  "mensaje": "El servicio interno tardó demasiado en responder.",
+                  "detalle": null,
+                  "idSolicitud": "req-0193f8a2b4ca"
+                }
+              }
+            }
+          }
+        },
+        "security": [ ]
+      }
+    },
+    "/v1/procesos": {
+      "get": {
+        "tags": [
+          "Procesos"
+        ],
+        "summary": "Listar procesos judiciales paginados",
+        "description": "Retorna el listado paginado de procesos judiciales vigilados de la cuenta autenticada ordenados de forma fija por fecha de último cambio descendente en el Ciclo 1. Consume GET /api/Expedientes de apiexpedientedigital y calcula el total desde GET /api/ResumenGeneral (sin búsqueda) o GET /api/Expedientes/V1/Buscar/Preview (con texto de búsqueda). En el Ciclo 1 no se exponen parámetros de ordenamiento ni filtro de riesgo.",
+        "operationId": "listarProcesos",
+        "parameters": [
+          {
+            "name": "pagina",
+            "in": "query",
+            "description": "Número de página en base 1 (mínimo 1, valor por defecto 1). Se traduce internamente a base 0 en apiexpedientedigital GET /api/Expedientes (parámetro pagina).",
+            "schema": {
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            },
+            "example": 1
+          },
+          {
+            "name": "tamano",
+            "in": "query",
+            "description": "Cantidad máxima de procesos por página (mínimo 1, máximo 100, valor por defecto 20). El gateway agrupa o recorta las páginas internas devueltas por apiexpedientedigital GET /api/Expedientes para cumplir el tamaño solicitado.",
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            },
+            "example": 20
+          },
+          {
+            "name": "buscar",
+            "in": "query",
+            "description": "Texto libre para filtrar procesos por radicado, partes procesales o etiqueta. Se envía como queryString a apiexpedientedigital GET /api/Expedientes y GET /api/Expedientes/V1/Buscar/Preview; un valor vacío o solo con espacios se trata como consulta sin filtro.",
+            "schema": {
+              "type": "string",
+              "nullable": true
+            },
+            "example": "ejemplo"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Listado paginado de procesos judiciales de la cuenta autenticada.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaProcesosPaginados"
+                },
+                "examples": {
+                  "listadoConProcesos": {
+                    "summary": "Listado paginado con procesos",
+                    "value": {
+                      "procesos": [
+                        {
+                          "id": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
+                          "radicado": "11001310300120260012300",
+                          "despacho": "JUZGADO 001 CIVIL DEL CIRCUITO DE BOGOTÁ",
+                          "ciudad": "Bogotá D.C.",
+                          "clase": "PROCESO EJECUTIVO SINGULAR",
+                          "demandantes": "COMERCIALIZADORA EJEMPLO S.A.S.",
+                          "demandados": "INVERSIONES DEMOSTRACION LTDA.",
+                          "etiqueta": "Cartera Prioritaria",
+                          "etapaProcesal": "8e550510-1d01-46b4-b6e4-000000000001",
+                          "tieneRiesgo": null,
+                          "fechaUltimoCambio": "2026-11-18",
+                          "fuentes": [
+                            {
+                              "fuente": "unificada",
+                              "activa": true,
+                              "fechaUltimaConsulta": null,
+                              "fechaUltimaActuacion": "2026-11-18"
+                            }
+                          ]
+                        }
+                      ],
+                      "pagina": 1,
+                      "tamano": 20,
+                      "total": 1,
+                      "paginas": 1
+                    }
+                  },
+                  "listadoVacio": {
+                    "summary": "Listado vacío sin procesos o sin coincidencias",
+                    "value": {
+                      "procesos": [ ],
+                      "pagina": 1,
+                      "tamano": 20,
+                      "total": 0,
+                      "paginas": 0
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros de paginación inválidos (por ejemplo pagina menor a 1 o tamano fuera del rango 1 a 100).",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                },
+                "example": {
+                  "codigo": "solicitud-invalida",
+                  "mensaje": "Los parámetros de consulta no son válidos.",
+                  "detalle": "El parámetro tamano debe estar entre 1 y 100.",
+                  "idSolicitud": "req-0193f8a2b4d1"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Encabezado Authorization ausente, mal formado, o token JWT inválido o expirado.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                },
+                "example": {
+                  "codigo": "token-invalido",
+                  "mensaje": "El token de acceso es inválido o ha expirado.",
+                  "detalle": null,
+                  "idSolicitud": "req-0193f8a2b4d2"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "La cuenta autenticada no tiene permiso para consultar los procesos en apiexpedientedigital.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                },
+                "example": {
+                  "codigo": "sin-permiso",
+                  "mensaje": "No tiene permisos para acceder a este recurso.",
+                  "detalle": null,
+                  "idSolicitud": "req-0193f8a2b4d3"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno inesperado en el gateway.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                },
+                "example": {
+                  "codigo": "error-interno",
+                  "mensaje": "Ocurrió un error interno al procesar la solicitud.",
+                  "detalle": null,
+                  "idSolicitud": "req-0193f8a2b4d5"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Error al comunicarse con apiexpedientedigital o respuesta inesperada del servicio interno.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                },
+                "example": {
+                  "codigo": "servicio-con-error",
+                  "mensaje": "El servicio de procesos no pudo completar la solicitud.",
+                  "detalle": null,
+                  "idSolicitud": "req-0193f8a2b4d6"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "El servicio interno apiexpedientedigital superó el tiempo máximo de espera configurado.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/XRequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                },
+                "example": {
+                  "codigo": "tiempo-agotado",
+                  "mensaje": "El servicio interno tardó demasiado en responder.",
+                  "detalle": null,
+                  "idSolicitud": "req-0193f8a2b4d7"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": [ ]
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ErrorRespuesta": {
+        "required": [
+          "codigo",
+          "mensaje",
+          "detalle",
+          "idSolicitud"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "enum": [
+              "solicitud-invalida",
+              "credenciales-invalidas",
+              "token-invalido",
+              "sin-permiso",
+              "no-encontrado",
+              "conflicto",
+              "servicio-con-error",
+              "tiempo-agotado",
+              "error-interno"
+            ],
+            "type": "string",
+            "description": "Código estable de error del gateway definido por el contrato público (mapeado desde validaciones del gateway o códigos HTTP/estado de apiexpedientedigital, nunca el errorCode interno crudo).",
+            "example": "credenciales-invalidas"
+          },
+          "mensaje": {
+            "type": "string",
+            "description": "Mensaje claro en español orientado al integrador, definido por el gateway según el código de error sin reenviar mensajes internos crudos.",
+            "example": "Las credenciales proporcionadas no son válidas."
+          },
+          "detalle": {
+            "type": "string",
+            "description": "Información adicional segura cuando aplica (por ejemplo el campo o parámetro inválido en 400 solicitud-invalida). Se entrega en null cuando no existe detalle adicional seguro para exponer.",
+            "nullable": true
+          },
+          "idSolicitud": {
+            "type": "string",
+            "description": "Identificador único de correlación de la solicitud generado por el gateway, idéntico al valor del encabezado de respuesta X-Request-Id.",
+            "example": "req-0193f8a2b4c6"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Formato único de error del API Gateway. Nunca expone trazas ni mensajes internos crudos de apiexpedientedigital."
+      },
+      "FuenteProceso": {
+        "required": [
+          "fuente",
+          "activa",
+          "fechaUltimaConsulta",
+          "fechaUltimaActuacion"
+        ],
+        "type": "object",
+        "properties": {
+          "fuente": {
+            "enum": [
+              "rama",
+              "tyba",
+              "unificada",
+              "estados-electronicos",
+              "samai",
+              "siugj",
+              "publicaciones-procesales",
+              "sfc",
+              "desconocido"
+            ],
+            "type": "string",
+            "description": "Identificador normalizado de la fuente judicial según la tabla oficial de códigos (0 rama, 1 tyba, 2 unificada, 3 estados-electronicos, 4 samai, 5 siugj, 6 publicaciones-procesales, 7 y 8 sfc; cualquier código no reconocido se traduce a desconocido sin interrumpir la respuesta). Origen interno: apiexpedientedigital GET /api/Expedientes -> procesosEnFuentesDatos[].tipoFuente o códigos en fuentesActivas.",
+            "example": "unificada"
+          },
+          "activa": {
+            "type": "boolean",
+            "description": "Indica si la fuente se encuentra activa para vigilancia en el proceso. Origen interno: apiexpedientedigital GET /api/Expedientes -> procesosEnFuentesDatos[].activa (o true cuando la fuente proviene de fuentesActivas o existe sin bandera explícita).",
+            "example": true
+          },
+          "fechaUltimaConsulta": {
+            "type": "string",
+            "description": "Fecha de última consulta realizada por el motor de vigilancia sobre esta fuente. En el Ciclo 1 se entrega siempre en null porque la respuesta interna de GET /api/Expedientes no incluye este dato por fuente.",
+            "nullable": true
+          },
+          "fechaUltimaActuacion": {
+            "type": "string",
+            "description": "Fecha de la última actuación registrada en la fuente en formato ISO 8601 (YYYY-MM-DD, zona America/Bogota). Origen interno: apiexpedientedigital GET /api/Expedientes -> procesosEnFuentesDatos[].fechaUltimaActuacion; se entrega en null cuando viene vacía, no es interpretable o la fuente proviene únicamente de fuentesActivas.",
+            "nullable": true,
+            "example": "2026-11-18"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Estado y fecha de última actuación de una fuente judicial asociada a un proceso."
+      },
+      "Proceso": {
+        "required": [
+          "id",
+          "radicado",
+          "despacho",
+          "ciudad",
+          "clase",
+          "demandantes",
+          "demandados",
+          "etiqueta",
+          "etapaProcesal",
+          "tieneRiesgo",
+          "fechaUltimoCambio",
+          "fuentes"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Identificador único del proceso entregado siempre como texto. Origen interno: apiexpedientedigital GET /api/Expedientes -> id.",
+            "example": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d"
+          },
+          "radicado": {
+            "type": "string",
+            "description": "Número de radicación judicial de 23 dígitos normalizado sin espacios sobrantes. Origen interno: apiexpedientedigital GET /api/Expedientes -> numero; se entrega en null si viene vacío.",
+            "nullable": true,
+            "example": "11001310300120260012300"
+          },
+          "despacho": {
+            "type": "string",
+            "description": "Nombre del despacho judicial que conoce el proceso. Origen interno: apiexpedientedigital GET /api/Expedientes -> despacho; se entrega en null si viene vacío o solo con espacios.",
+            "nullable": true,
+            "example": "JUZGADO 001 CIVIL DEL CIRCUITO DE BOGOTÁ"
+          },
+          "ciudad": {
+            "type": "string",
+            "description": "Ciudad donde se ubica el despacho judicial. Origen interno: apiexpedientedigital GET /api/Expedientes -> ciudad; se entrega en null si viene vacío o solo con espacios.",
+            "nullable": true,
+            "example": "Bogotá D.C."
+          },
+          "clase": {
+            "type": "string",
+            "description": "Clase o naturaleza del proceso judicial. Origen interno: apiexpedientedigital GET /api/Expedientes -> clase; se entrega en null si viene vacío o solo con espacios.",
+            "nullable": true,
+            "example": "PROCESO EJECUTIVO SINGULAR"
+          },
+          "demandantes": {
+            "type": "string",
+            "description": "Sujetos procesales demandantes del proceso. Origen interno: apiexpedientedigital GET /api/Expedientes -> demandantes; se entrega en null si viene vacío o solo con espacios.",
+            "nullable": true,
+            "example": "COMERCIALIZADORA EJEMPLO S.A.S."
+          },
+          "demandados": {
+            "type": "string",
+            "description": "Sujetos procesales demandados del proceso. Origen interno: apiexpedientedigital GET /api/Expedientes -> demandados; se entrega en null si viene vacío o solo con espacios.",
+            "nullable": true,
+            "example": "INVERSIONES DEMOSTRACION LTDA."
+          },
+          "etiqueta": {
+            "type": "string",
+            "description": "Etiqueta o clasificación personalizada asignada al proceso por el usuario. Origen interno: apiexpedientedigital GET /api/Expedientes -> etiqueta; se entrega en null si viene vacía o solo con espacios.",
+            "nullable": true,
+            "example": "Cartera Prioritaria"
+          },
+          "etapaProcesal": {
+            "type": "string",
+            "description": "Identificador de la etapa procesal actual del expediente. Origen interno: apiexpedientedigital GET /api/Expedientes -> idEtapaProcesal. En el Ciclo 1 entrega únicamente el identificador de texto (o null si no existe) hasta confirmar el catálogo de nombres en el Ciclo 2.",
+            "nullable": true,
+            "example": "8e550510-1d01-46b4-b6e4-000000000001"
+          },
+          "tieneRiesgo": {
+            "type": "boolean",
+            "description": "Indica si el proceso presenta alerta en el servicio de control de riesgos. En el Ciclo 1 se entrega siempre en null porque la integración con el servicio interno apicontrolcambios se incorpora en el Ciclo 2.",
+            "nullable": true
+          },
+          "fechaUltimoCambio": {
+            "type": "string",
+            "description": "Fecha del último cambio registrado en el proceso en formato ISO 8601 con zona horaria America/Bogota. Origen interno: apiexpedientedigital GET /api/Expedientes -> ultimoCambio (con respaldo en fechaUltimoCambioFuenteStr); se entrega en null si no existe o no es interpretable.",
+            "nullable": true,
+            "example": "2026-11-18"
+          },
+          "fuentes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FuenteProceso"
+            },
+            "description": "Listado de fuentes judiciales asociadas al proceso. Origen interno: apiexpedientedigital GET /api/Expedientes -> procesosEnFuentesDatos[] o, como respaldo cuando no viene el arreglo, la cadena fuentesActivas."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Representación pública de un proceso judicial vigilado con los 12 campos definidos para el Ciclo 1. Todos los campos sin valor se serializan explícitamente en null."
+      },
+      "RespuestaProcesosPaginados": {
+        "required": [
+          "procesos",
+          "pagina",
+          "tamano",
+          "total",
+          "paginas"
+        ],
+        "type": "object",
+        "properties": {
+          "procesos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Proceso"
+            },
+            "description": "Lista de procesos correspondientes a la página solicitada. Origen interno: arreglo retornado por apiexpedientedigital GET /api/Expedientes; retorna arreglo vacío [] cuando no hay registros o coincidencias."
+          },
+          "pagina": {
+            "minimum": 1,
+            "type": "integer",
+            "description": "Número de página actual en base 1. Origen interno: parámetro de consulta pagina (traducido a pagina - 1 en apiexpedientedigital GET /api/Expedientes).",
+            "format": "int32",
+            "example": 1
+          },
+          "tamano": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer",
+            "description": "Tamaño máximo de página aplicado a la respuesta (entre 1 y 100, por defecto 20). Origen interno: parámetro de consulta tamano aplicado sobre los resultados de apiexpedientedigital GET /api/Expedientes.",
+            "format": "int32",
+            "example": 20
+          },
+          "total": {
+            "minimum": 0,
+            "type": "integer",
+            "description": "Cantidad total de procesos disponibles para la consulta. Origen interno: sin filtro buscar proviene de apiexpedientedigital GET /api/ResumenGeneral -> totalExpedientes; con filtro buscar no vacío proviene de apiexpedientedigital GET /api/Expedientes/V1/Buscar/Preview -> totalExpedientesEncontrados.",
+            "format": "int32",
+            "example": 1
+          },
+          "paginas": {
+            "minimum": 0,
+            "type": "integer",
+            "description": "Cantidad total de páginas disponibles. Origen interno: valor calculado por el gateway como techo(total / tamano), o 0 cuando total es 0.",
+            "format": "int32",
+            "example": 1
+          }
+        },
+        "additionalProperties": false,
+        "description": "Sobre paginado con el listado de procesos judiciales del usuario autenticado."
+      },
+      "RespuestaToken": {
+        "required": [
+          "token",
+          "expiraEn"
+        ],
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "Token JWT de sesión que debe enviarse como Bearer en los endpoints protegidos. Origen interno: campo token de apiexpedientedigital POST /api/Login.",
+            "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5MDAwMSIsImV4cCI6MTgwMzI5OTQwMH0.firma_ficticia_ejemplo"
+          },
+          "expiraEn": {
+            "type": "string",
+            "description": "Fecha y hora de vencimiento del token en formato ISO 8601 con zona horaria America/Bogota. Origen interno: calculado desde el atributo exp (segundos Unix UTC) del JWT retornado en apiexpedientedigital POST /api/Login -> token; se entrega en null cuando el JWT no incluye el atributo exp.",
+            "format": "date-time",
+            "nullable": true,
+            "example": "2027-02-22T07:30:00-05:00"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Respuesta pública de autenticación exitosa obtenida desde apiexpedientedigital POST /api/Login."
+      },
+      "SolicitudToken": {
+        "required": [
+          "email",
+          "password"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "Correo electrónico de la cuenta de usuario. Origen interno: se envía como campo email en apiexpedientedigital POST /api/Login.",
+            "format": "email",
+            "example": "integraciones@firmaejemplo.co"
+          },
+          "password": {
+            "type": "string",
+            "description": "Contraseña de la cuenta de usuario (nunca se registra en logs). Origen interno: se envía como campo pwd en apiexpedientedigital POST /api/Login.",
+            "format": "password",
+            "example": "ClaveEjemplo2026!"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Credenciales enviadas por el integrador para autenticarse en apiexpedientedigital POST /api/Login."
+      }
+    },
+    "headers": {
+      "XRequestId": {
+        "description": "Identificador único de correlación generado o propagado por el gateway para la solicitud. Coincide con idSolicitud en las respuestas de error y se reenvía en cada llamada interna.",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "example": "req-0193f8a2b4c6"
+        }
+      }
+    },
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "description": "Token JWT obtenido en POST /v1/auth/token. El gateway lo reenvía en el encabezado Authorization hacia apiexpedientedigital sin almacenarlo.",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Autenticación",
+      "description": "Obtención de token JWT de acceso."
+    },
+    {
+      "name": "Procesos",
+      "description": "Consulta paginada de procesos judiciales vigilados."
+    }
+  ]
+}

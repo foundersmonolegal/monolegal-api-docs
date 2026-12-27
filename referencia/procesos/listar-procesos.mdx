@@ -1,19 +1,182 @@
 ---
 title: "Listar procesos"
-description: "Endpoint GET /v1/procesos para consultar de forma paginada los procesos judiciales de tu cuenta."
+description: "Consulta paginada de los procesos judiciales vigilados en tu cuenta, ordenados por último cambio."
+openapi: "GET /v1/procesos"
 ---
 
-Este recurso devuelve el listado paginado de los procesos judiciales vigilados en tu cuenta de Monolegal, ordenados por fecha del último cambio.
+Devuelve la lista paginada de los procesos judiciales vigilados en tu cuenta autenticada, ordenados de forma fija por fecha de último cambio más reciente. Requiere el encabezado `Authorization: Bearer <token>` obtenido en [Obtener token](/referencia/autenticacion-y-cuenta/obtener-token).
 
-## Resumen del recurso
+## Reglas clave de consulta
 
-- **Método y ruta:** `GET /v1/procesos`
-- **URL base:** `https://api.monolegal.co/v1`
-- **Autenticación:** requerida (`Authorization: Bearer <token>`)
-- **Paginación:** `pagina` desde `1`, `tamano` de `20` por defecto y máximo `100`
+- **Paginación:** `pagina` inicia en `1` (por defecto `1`) y `tamano` acepta valores entre `1` y `100` (por defecto `20`). Cualquier valor fuera de rango responde `400 solicitud-invalida`.
+- **Búsqueda (`buscar`):** filtra por número de radicado, partes procesales o etiqueta. Un valor vacío o solo con espacios equivale a consultar sin filtro.
+- **Sin coincidencias o página fuera del total:** cuando no hay procesos que coincidan con tu búsqueda o solicitas una `pagina` posterior a `paginas`, la respuesta sigue siendo `200 OK` con `procesos: []`.
+- **Valores temporales en `null` (Ciclo 1):** `tieneRiesgo` y `fuentes[].fechaUltimaConsulta` se entregan explícitamente en `null` durante esta entrega; `etapaProcesal` entrega el identificador de texto (o `null`).
+- **Fuentes normalizadas (`fuente`):** `rama`, `tyba`, `unificada`, `estados-electronicos`, `samai`, `siugj`, `publicaciones-procesales`, `sfc` y `desconocido` (respaldo seguro ante códigos nuevos).
 
-<Note>
-  La especificación detallada de parámetros, esquema de respuesta y ejemplos generados desde el contrato OpenAPI se integrará en la siguiente entrega de documentación.
-</Note>
+Consulta el detalle de cada campo en [Procesos](/procesos/vision-general), el recorrido completo en [Primeros pasos](/primeros-pasos) y el catálogo de respuestas de fallo en [Errores](/errores).
 
-Para ver el panorama completo de operaciones sobre expedientes, consulta [Procesos](/procesos/vision-general).
+<RequestExample>
+```bash cURL
+curl --request GET \
+  --url 'https://api.monolegal.co/v1/procesos?pagina=1&tamano=20' \
+  --header 'Accept: application/json' \
+  --header 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5MDAwMSIsImV4cCI6MTgwMzI5OTQwMH0.firma_ficticia_ejemplo'
+```
+
+```javascript JavaScript
+const token =
+  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5MDAwMSIsImV4cCI6MTgwMzI5OTQwMH0.firma_ficticia_ejemplo";
+
+const parametros = new URLSearchParams({
+  pagina: "1",
+  tamano: "20",
+});
+
+const respuesta = await fetch(
+  `https://api.monolegal.co/v1/procesos?${parametros}`,
+  {
+    method: "GET",
+    headers: {
+      Accept: "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+  }
+);
+
+const datos = await respuesta.json();
+if (!respuesta.ok) {
+  throw new Error(`${datos.codigo}: ${datos.mensaje} (${datos.idSolicitud})`);
+}
+
+console.log(
+  `Página ${datos.pagina} de ${datos.paginas} (${datos.total} procesos):`,
+  datos.procesos
+);
+```
+
+```python Python
+import requests
+
+token = (
+    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9."
+    "eyJzdWIiOiI5MDAwMSIsImV4cCI6MTgwMzI5OTQwMH0."
+    "firma_ficticia_ejemplo"
+)
+
+respuesta = requests.get(
+    "https://api.monolegal.co/v1/procesos",
+    params={"pagina": 1, "tamano": 20},
+    headers={
+        "Accept": "application/json",
+        "Authorization": f"Bearer {token}",
+    },
+    timeout=30,
+)
+
+datos = respuesta.json()
+if not respuesta.ok:
+    raise RuntimeError(
+        f"{datos['codigo']}: {datos['mensaje']} ({datos['idSolicitud']})"
+    )
+
+print(
+    f"Página {datos['pagina']} de {datos['paginas']} ({datos['total']} procesos)"
+)
+for proceso in datos["procesos"]:
+    print(proceso["radicado"], "-", proceso["despacho"])
+```
+
+```csharp C#
+using System.Net.Http.Headers;
+using System.Text.Json;
+
+const string token =
+    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5MDAwMSIsImV4cCI6MTgwMzI5OTQwMH0.firma_ficticia_ejemplo";
+
+using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
+client.DefaultRequestHeaders.Accept.ParseAdd("application/json");
+client.DefaultRequestHeaders.Authorization =
+    new AuthenticationHeaderValue("Bearer", token);
+
+var respuesta = await client.GetAsync(
+    "https://api.monolegal.co/v1/procesos?pagina=1&tamano=20");
+
+var contenido = await respuesta.Content.ReadAsStringAsync();
+using var documento = JsonDocument.Parse(contenido);
+
+if (!respuesta.IsSuccessStatusCode)
+{
+    var codigo = documento.RootElement.GetProperty("codigo").GetString();
+    var idSolicitud = documento.RootElement.GetProperty("idSolicitud").GetString();
+    throw new InvalidOperationException($"{codigo} ({idSolicitud})");
+}
+
+var total = documento.RootElement.GetProperty("total").GetInt32();
+var paginas = documento.RootElement.GetProperty("paginas").GetInt32();
+var procesos = documento.RootElement.GetProperty("procesos");
+Console.WriteLine($"Total: {total} procesos en {paginas} página(s). En esta página: {procesos.GetArrayLength()}");
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200 OK
+{
+  "procesos": [
+    {
+      "id": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
+      "radicado": "11001310300120260012300",
+      "despacho": "JUZGADO 001 CIVIL DEL CIRCUITO DE BOGOTÁ",
+      "ciudad": "Bogotá D.C.",
+      "clase": "PROCESO EJECUTIVO SINGULAR",
+      "demandantes": "COMERCIALIZADORA EJEMPLO S.A.S.",
+      "demandados": "INVERSIONES DEMOSTRACION LTDA.",
+      "etiqueta": "Cartera Prioritaria",
+      "etapaProcesal": "8e550510-1d01-46b4-b6e4-000000000001",
+      "tieneRiesgo": null,
+      "fechaUltimoCambio": "2026-11-18",
+      "fuentes": [
+        {
+          "fuente": "unificada",
+          "activa": true,
+          "fechaUltimaConsulta": null,
+          "fechaUltimaActuacion": "2026-11-18"
+        }
+      ]
+    }
+  ],
+  "pagina": 1,
+  "tamano": 20,
+  "total": 1,
+  "paginas": 1
+}
+```
+
+```json 200 OK (Sin resultados)
+{
+  "procesos": [],
+  "pagina": 1,
+  "tamano": 20,
+  "total": 0,
+  "paginas": 0
+}
+```
+
+```json 400 Bad Request
+{
+  "codigo": "solicitud-invalida",
+  "mensaje": "Los parámetros de consulta no son válidos.",
+  "detalle": "El parámetro tamano debe estar entre 1 y 100.",
+  "idSolicitud": "req-0193f8a2b4d1"
+}
+```
+
+```json 401 Unauthorized
+{
+  "codigo": "token-invalido",
+  "mensaje": "El token de acceso es inválido o ha expirado.",
+  "detalle": null,
+  "idSolicitud": "req-0193f8a2b4d2"
+}
+```
+</ResponseExample>

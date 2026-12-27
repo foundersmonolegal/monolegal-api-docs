@@ -1,0 +1,91 @@
+<CodeGroup>
+```bash cURL
+curl --request POST \
+  --url 'https://api.monolegal.co/v1/auth/token' \
+  --header 'Content-Type: application/json' \
+  --header 'Accept: application/json' \
+  --data '{
+    "email": "integraciones@firmaejemplo.co",
+    "password": "ClaveEjemplo2026!"
+  }'
+```
+
+```javascript JavaScript
+const respuesta = await fetch("https://api.monolegal.co/v1/auth/token", {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+    Accept: "application/json",
+  },
+  body: JSON.stringify({
+    email: "integraciones@firmaejemplo.co",
+    password: "ClaveEjemplo2026!",
+  }),
+});
+
+const datos = await respuesta.json();
+if (!respuesta.ok) {
+  throw new Error(`${datos.codigo}: ${datos.mensaje} (${datos.idSolicitud})`);
+}
+
+const { token, expiraEn } = datos;
+console.log({ token, expiraEn });
+```
+
+```python Python
+import requests
+
+respuesta = requests.post(
+    "https://api.monolegal.co/v1/auth/token",
+    headers={
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+    },
+    json={
+        "email": "integraciones@firmaejemplo.co",
+        "password": "ClaveEjemplo2026!",
+    },
+    timeout=30,
+)
+
+datos = respuesta.json()
+if not respuesta.ok:
+    raise RuntimeError(
+        f"{datos['codigo']}: {datos['mensaje']} ({datos['idSolicitud']})"
+    )
+
+token = datos["token"]
+expira_en = datos["expiraEn"]
+print({"token": token, "expiraEn": expira_en})
+```
+
+```csharp C#
+using System.Net.Http.Json;
+using System.Text.Json;
+
+using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
+client.DefaultRequestHeaders.Accept.ParseAdd("application/json");
+
+var respuesta = await client.PostAsJsonAsync(
+    "https://api.monolegal.co/v1/auth/token",
+    new
+    {
+        email = "integraciones@firmaejemplo.co",
+        password = "ClaveEjemplo2026!"
+    });
+
+var contenido = await respuesta.Content.ReadAsStringAsync();
+using var documento = JsonDocument.Parse(contenido);
+
+if (!respuesta.IsSuccessStatusCode)
+{
+    var codigo = documento.RootElement.GetProperty("codigo").GetString();
+    var idSolicitud = documento.RootElement.GetProperty("idSolicitud").GetString();
+    throw new InvalidOperationException($"{codigo} ({idSolicitud})");
+}
+
+var token = documento.RootElement.GetProperty("token").GetString();
+var expiraEn = documento.RootElement.GetProperty("expiraEn").GetString();
+Console.WriteLine($"Token recibido. Vence: {expiraEn ?? "sin fecha"}");
+```
+</CodeGroup>
