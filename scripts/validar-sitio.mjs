@@ -55,7 +55,6 @@ const GUIAS_ESPERADAS = [
 ];
 
 const PAGINAS_PROXIMAMENTE = [
-  "procesos/vision-general",
   "guias/registrar-procesos",
   "guias/consultar-actuaciones",
   "guias/cambios-del-dia",
@@ -75,10 +74,20 @@ const PAGINAS_PROXIMAMENTE = [
   "registro-de-cambios",
 ];
 
-const REGEX_CORREO = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i;
-const REGEX_RADICADO = /\b\d{23}\b/;
-const REGEX_JWT_REAL =
-  /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/;
+const REGEX_CORREO = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
+const REGEX_RADICADO = /\b\d{23}\b/g;
+const REGEX_JWT =
+  /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g;
+
+// Valores 100 % ficticios definidos en openapi/openapi.json del contrato público
+const CORREOS_FICTICIOS_PERMITIDOS = new Set([
+  "integraciones@firmaejemplo.co",
+]);
+const RADICADOS_FICTICIOS_PERMITIDOS = new Set(["11001310300120260012300"]);
+const JWTS_FICTICIOS_PERMITIDOS = new Set([
+  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5MDAwMSIsImV4cCI6MTgwMzI5OTQwMH0.firma_ficticia_ejemplo",
+  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5MDAwMiJ9.firma_ficticia_sin_exp",
+]);
 
 function leerTexto(relPath) {
   return fs.readFileSync(path.join(ROOT, relPath), "utf8");
@@ -106,6 +115,7 @@ function listarArchivosMdxEnDisco(dirAbs, baseAbs = dirAbs, salida = []) {
       entrada.name.startsWith(".") ||
       entrada.name === "node_modules" ||
       entrada.name === "scripts" ||
+      entrada.name === "snippets" ||
       entrada.name === "drafts"
     ) {
       continue;
@@ -225,29 +235,57 @@ function validarHojaCssMarca(cssRaw) {
   );
 }
 
-function validarContenidoPaginaMdx(contenido, mdxRel, existeDestinoFn) {
-  extraerFrontmatter(contenido, mdxRel);
+function validarHigieneDatosFicticios(contenido, archivo) {
+  const correos = [...contenido.matchAll(REGEX_CORREO)].map((m) =>
+    m[0].toLowerCase()
+  );
+  const correosNoAutorizados = correos.filter(
+    (correo) => !CORREOS_FICTICIOS_PERMITIDOS.has(correo)
+  );
+  assert.deepEqual(
+    correosNoAutorizados,
+    [],
+    `${archivo} contiene direcciones de correo no autorizadas: ${correosNoAutorizados.join(", ")}`
+  );
 
-  assert.equal(
-    REGEX_CORREO.test(contenido),
-    false,
-    `${mdxRel} no debe contener direcciones de correo electrónico`
+  const radicados = [...contenido.matchAll(REGEX_RADICADO)].map((m) => m[0]);
+  const radicadosNoAutorizados = radicados.filter(
+    (radicado) => !RADICADOS_FICTICIOS_PERMITIDOS.has(radicado)
   );
-  assert.equal(
-    REGEX_RADICADO.test(contenido),
-    false,
-    `${mdxRel} no debe contener radicados de 23 dígitos`
+  assert.deepEqual(
+    radicadosNoAutorizados,
+    [],
+    `${archivo} contiene radicados de 23 dígitos no autorizados: ${radicadosNoAutorizados.join(", ")}`
   );
-  assert.equal(
-    REGEX_JWT_REAL.test(contenido),
-    false,
-    `${mdxRel} no debe contener tokens JWT reales`
+
+  const jwts = [...contenido.matchAll(REGEX_JWT)].map((m) => m[0]);
+  const jwtsNoAutorizados = jwts.filter(
+    (jwt) => !JWTS_FICTICIOS_PERMITIDOS.has(jwt)
   );
+  assert.deepEqual(
+    jwtsNoAutorizados,
+    [],
+    `${archivo} contiene tokens JWT no autorizados: ${jwtsNoAutorizados.join(", ")}`
+  );
+
   assert.equal(
     /mailto:/i.test(contenido),
     false,
-    `${mdxRel} no debe contener enlaces mailto:`
+    `${archivo} no debe contener enlaces mailto:`
   );
+}
+
+function validarContenidoPaginaMdx(
+  contenido,
+  mdxRel,
+  existeDestinoFn,
+  { requiereFrontmatter = true } = {}
+) {
+  if (requiereFrontmatter) {
+    extraerFrontmatter(contenido, mdxRel);
+  }
+
+  validarHigieneDatosFicticios(contenido, mdxRel);
 
   const enlacesInternos = [
     ...[...contenido.matchAll(/href="(\/[^"#?]*)"/g)].map((m) => m[1]),
@@ -567,6 +605,22 @@ function validarArbolCompletoNavegacionSinRutasRotas() {
     validarContenidoPaginaMdx(contenido, mdxRel, existeDestinoEnDisco);
   }
 
+  const snippetsDir = path.join(ROOT, "snippets");
+  if (fs.existsSync(snippetsDir)) {
+    for (const entrada of fs.readdirSync(snippetsDir, { withFileTypes: true })) {
+      if (entrada.isFile() && entrada.name.endsWith(".mdx")) {
+        const snippetRel = `snippets/${entrada.name}`;
+        const contenido = fs.readFileSync(
+          path.join(snippetsDir, entrada.name),
+          "utf8"
+        );
+        validarContenidoPaginaMdx(contenido, snippetRel, existeDestinoEnDisco, {
+          requiereFrontmatter: false,
+        });
+      }
+    }
+  }
+
   for (const rutaFutura of PAGINAS_PROXIMAMENTE) {
     const contenido = leerTexto(`${rutaFutura}.mdx`);
     assert.ok(
@@ -581,9 +635,9 @@ function validarArbolCompletoNavegacionSinRutasRotas() {
     false,
     "README.md no debe conservar la marca Mintlify Starter Kit"
   );
-  assert.equal(
-    REGEX_CORREO.test(readme),
-    false,
+  assert.deepEqual(
+    [...readme.matchAll(REGEX_CORREO)],
+    [],
     "README.md no debe contener correos personales"
   );
 }
@@ -632,6 +686,12 @@ function validarControlesNoEludibles() {
 
   // Detección efectiva de correos, radicados de 23 dígitos, JWT y enlaces internos rotos
   const siempreExiste = () => true;
+  // Los valores 100 % ficticios del contrato sí están permitidos (sin mailto:)
+  validarContenidoPaginaMdx(
+    '---\ntitle: "Muestra"\ndescription: "Ficticio"\n---\nintegraciones@firmaejemplo.co 11001310300120260012300 eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5MDAwMSIsImV4cCI6MTgwMzI5OTQwMH0.firma_ficticia_ejemplo\n',
+    "ficticio-valido.mdx",
+    siempreExiste
+  );
   assert.throws(
     () =>
       validarContenidoPaginaMdx(
@@ -640,6 +700,15 @@ function validarControlesNoEludibles() {
         siempreExiste
       ),
     /correo/
+  );
+  assert.throws(
+    () =>
+      validarContenidoPaginaMdx(
+        '---\ntitle: "Prueba"\ndescription: "Desc"\n---\n[Contacto](mailto:integraciones@firmaejemplo.co)\n',
+        "mailto.mdx",
+        siempreExiste
+      ),
+    /mailto/
   );
   assert.throws(
     () =>

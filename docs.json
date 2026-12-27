@@ -29,6 +29,9 @@
     "prompt": "Buscar en la documentación..."
   },
   "api": {
+    "openapi": [
+      "openapi/openapi.json"
+    ],
     "playground": {
       "display": "none"
     }

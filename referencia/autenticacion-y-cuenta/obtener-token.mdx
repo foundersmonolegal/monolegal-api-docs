@@ -1,18 +1,141 @@
 ---
 title: "Obtener token"
-description: "Endpoint POST /v1/auth/token para autenticar tu cuenta y obtener un token JWT de acceso."
+description: "Autentica tu cuenta de Monolegal con POST /v1/auth/token y recibe un token JWT junto con su fecha de vencimiento."
+openapi: "POST /v1/auth/token"
 ---
 
-Este recurso te permite intercambiar las credenciales de tu cuenta de Monolegal por un **token JWT** que luego envías en el encabezado `Authorization: Bearer <token>` en el resto de solicitudes al API Gateway.
+Intercambia las credenciales de tu cuenta del portal Expediente Digital por un **token JWT** de acceso. Es un endpoint público: no debes enviar el encabezado `Authorization` al llamarlo.
 
-## Resumen del recurso
+## Qué debes tener en cuenta
 
-- **Método y ruta:** `POST /v1/auth/token`
-- **URL base:** `https://api.monolegal.co/v1`
-- **Autenticación previa:** no requerida
+- **Vencimiento (`expiraEn`):** el gateway extrae el atributo `exp` del JWT y lo devuelve en formato ISO 8601 con zona horaria `America/Bogota` (por ejemplo, `2027-02-22T07:30:00-05:00`). Si el token no trae atributo `exp`, el campo llega explícitamente en `null`.
+- **Errores de autenticación:** cuando el correo o la contraseña son incorrectos o la cuenta está inactiva, recibirás `401 credenciales-invalidas` con un mensaje genérico. Si ocurre un fallo inesperado o de contrato en el servicio interno de autenticación, el gateway responde `502 servicio-con-error` y nunca lo enmascara como credenciales inválidas.
+- **Trazabilidad:** todas las respuestas incluyen el encabezado `X-Request-Id` para correlacionar llamadas con soporte.
 
-<Note>
-  La ficha interactiva generada desde la especificación OpenAPI, junto con los ejemplos completos de solicitud, respuesta y códigos de error, se habilitará en la siguiente entrega de documentación.
-</Note>
+Para conocer el ciclo de vida del token y las recomendaciones de seguridad, revisa [Autenticación](/autenticacion) y [Errores](/errores).
 
-Para más detalles sobre el manejo de sesiones, consulta la sección [Autenticación](/autenticacion).
+<RequestExample>
+```bash cURL
+curl --request POST \
+  --url 'https://api.monolegal.co/v1/auth/token' \
+  --header 'Content-Type: application/json' \
+  --header 'Accept: application/json' \
+  --data '{
+    "email": "integraciones@firmaejemplo.co",
+    "password": "ClaveEjemplo2026!"
+  }'
+```
+
+```javascript JavaScript
+const respuesta = await fetch("https://api.monolegal.co/v1/auth/token", {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+    Accept: "application/json",
+  },
+  body: JSON.stringify({
+    email: "integraciones@firmaejemplo.co",
+    password: "ClaveEjemplo2026!",
+  }),
+});
+
+const datos = await respuesta.json();
+if (!respuesta.ok) {
+  throw new Error(`${datos.codigo}: ${datos.mensaje} (${datos.idSolicitud})`);
+}
+
+const { token, expiraEn } = datos;
+console.log({ token, expiraEn });
+```
+
+```python Python
+import requests
+
+respuesta = requests.post(
+    "https://api.monolegal.co/v1/auth/token",
+    headers={
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+    },
+    json={
+        "email": "integraciones@firmaejemplo.co",
+        "password": "ClaveEjemplo2026!",
+    },
+    timeout=30,
+)
+
+datos = respuesta.json()
+if not respuesta.ok:
+    raise RuntimeError(
+        f"{datos['codigo']}: {datos['mensaje']} ({datos['idSolicitud']})"
+    )
+
+token = datos["token"]
+expira_en = datos["expiraEn"]
+print({"token": token, "expiraEn": expira_en})
+```
+
+```csharp C#
+using System.Net.Http.Json;
+using System.Text.Json;
+
+using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
+client.DefaultRequestHeaders.Accept.ParseAdd("application/json");
+
+var respuesta = await client.PostAsJsonAsync(
+    "https://api.monolegal.co/v1/auth/token",
+    new
+    {
+        email = "integraciones@firmaejemplo.co",
+        password = "ClaveEjemplo2026!"
+    });
+
+var contenido = await respuesta.Content.ReadAsStringAsync();
+using var documento = JsonDocument.Parse(contenido);
+
+if (!respuesta.IsSuccessStatusCode)
+{
+    var codigo = documento.RootElement.GetProperty("codigo").GetString();
+    var idSolicitud = documento.RootElement.GetProperty("idSolicitud").GetString();
+    throw new InvalidOperationException($"{codigo} ({idSolicitud})");
+}
+
+var token = documento.RootElement.GetProperty("token").GetString();
+var expiraEn = documento.RootElement.GetProperty("expiraEn").GetString();
+Console.WriteLine($"Token recibido. Vence: {expiraEn ?? "sin fecha"}");
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200 OK
+{
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5MDAwMSIsImV4cCI6MTgwMzI5OTQwMH0.firma_ficticia_ejemplo",
+  "expiraEn": "2027-02-22T07:30:00-05:00"
+}
+```
+
+```json 200 OK (Sin vencimiento)
+{
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5MDAwMiJ9.firma_ficticia_sin_exp",
+  "expiraEn": null
+}
+```
+
+```json 400 Bad Request
+{
+  "codigo": "solicitud-invalida",
+  "mensaje": "Los datos de la solicitud no son válidos.",
+  "detalle": "El campo email es obligatorio y debe tener formato válido.",
+  "idSolicitud": "req-0193f8a2b4c1"
+}
+```
+
+```json 401 Unauthorized
+{
+  "codigo": "credenciales-invalidas",
+  "mensaje": "Las credenciales proporcionadas no son válidas.",
+  "detalle": null,
+  "idSolicitud": "req-0193f8a2b4c6"
+}
+```
+</ResponseExample>

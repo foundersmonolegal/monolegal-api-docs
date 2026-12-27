@@ -1,25 +1,92 @@
 ---
 title: "Procesos"
 sidebarTitle: "Procesos"
-description: "Visión general de las operaciones disponibles y próximas para consultar y gestionar tus procesos judiciales."
+description: "Conoce el modelo de un proceso judicial vigilado, sus 12 campos, los valores de fuente, la paginación y las operaciones disponibles."
 ---
 
-Desde la sección de **Procesos** puedes consultar los procesos vigilados en tu cuenta de Monolegal y, progresivamente, acceder a su detalle completo, actuaciones, documentos, estados electrónicos, pantallazos y análisis de riesgos.
+Un **proceso judicial vigilado** representa un expediente registrado en tu cuenta de Monolegal al que se le hace seguimiento automático en las fuentes oficiales de la Rama Judicial y otras entidades en Colombia. Cada expediente se identifica de cara al sistema judicial por su **número de radicado de 23 dígitos** (por ejemplo, `11001310300120260012300`), entregado siempre como texto (`string`) para no perder ceros iniciales.
 
-## Disponible ahora
+## Disponible ahora: listar procesos
 
-- **[Listar procesos](/referencia/procesos/listar-procesos):** consulta paginada (`pagina` desde `1`, `tamano` de `20` por defecto y máximo `100`) de los procesos judiciales registrados en tu cuenta, ordenados por último cambio.
+En el Ciclo 1 puedes consultar todos los procesos de tu cuenta mediante [GET /v1/procesos](/referencia/procesos/listar-procesos) enviando tu token en `Authorization: Bearer <token>`.
 
-## Próximamente
+### Parámetros de consulta
+
+| Parámetro | Tipo | Predeterminado | Reglas |
+| --- | --- | --- | --- |
+| `pagina` | `integer` | `1` | Número de página en base `1` (mínimo `1`). Un valor menor a `1` responde `400 solicitud-invalida`. |
+| `tamano` | `integer` | `20` | Cantidad máxima de procesos por página (mínimo `1`, máximo `100`). Un valor fuera del rango `1..100` responde `400 solicitud-invalida`. |
+| `buscar` | `string` | *(sin filtro)* | Texto libre para filtrar por radicado, partes procesales o etiqueta. Un valor vacío o solo con espacios se trata como consulta sin filtro. |
+
+### Reglas de ordenamiento y resultados vacíos
+
+- **Orden fijo en el Ciclo 1:** los resultados se entregan siempre ordenados por fecha de último cambio más reciente (`fechaUltimoCambio` descendente). En esta entrega no se expone parámetro de ordenamiento ni filtro de riesgo.
+- **Sin coincidencias o página fuera de rango:** cuando tu cuenta aún no tiene procesos, `buscar` no encuentra coincidencias o solicitas una `pagina` mayor que `paginas`, el endpoint responde `200 OK` con `procesos: []` (y `total: 0`, `paginas: 0` cuando no hay registros para la consulta).
+
+## Estructura de la respuesta paginada
+
+| Campo | Tipo | Descripción |
+| --- | --- | --- |
+| `procesos` | `Proceso[]` | Arreglo con los procesos de la página actual (`[]` si no hay registros). |
+| `pagina` | `integer` | Página actual consultada (base `1`). |
+| `tamano` | `integer` | Tamaño máximo de página aplicado (entre `1` y `100`). |
+| `total` | `integer` | Total de procesos disponibles para la consulta (con o sin `buscar`). |
+| `paginas` | `integer` | Total de páginas disponibles (`techo(total / tamano)`, o `0` si `total` es `0`). |
+
+## Los 12 campos de `Proceso`
+
+Todos los campos siempre aparecen en el JSON; cuando un dato no existe o está vacío se serializa explícitamente en `null`.
+
+| Campo | Tipo | Descripción |
+| --- | --- | --- |
+| `id` | `string` | Identificador único del proceso en Monolegal, siempre como texto. |
+| `radicado` | `string \| null` | Número de radicación judicial de 23 dígitos normalizado sin espacios. |
+| `despacho` | `string \| null` | Nombre del juzgado o despacho judicial que conoce el proceso. |
+| `ciudad` | `string \| null` | Ciudad donde se ubica el despacho judicial. |
+| `clase` | `string \| null` | Clase o naturaleza del proceso (por ejemplo, `PROCESO EJECUTIVO SINGULAR`). |
+| `demandantes` | `string \| null` | Sujetos procesales demandantes del expediente. |
+| `demandados` | `string \| null` | Sujetos procesales demandados del expediente. |
+| `etiqueta` | `string \| null` | Etiqueta o clasificación personalizada asignada por tu equipo en Monolegal. |
+| `etapaProcesal` | `string \| null` | Identificador de texto de la etapa procesal actual en el Ciclo 1 (o `null` si no existe). |
+| `tieneRiesgo` | `boolean \| null` | Indica si el proceso tiene alerta de riesgo. **Temporalmente siempre `null` en el Ciclo 1** hasta incorporar la integración de riesgos en el Ciclo 2. |
+| `fechaUltimoCambio` | `string \| null` | Fecha del último cambio registrado en formato ISO 8601 (`YYYY-MM-DD`, zona `America/Bogota`). |
+| `fuentes` | `FuenteProceso[]` | Lista de fuentes judiciales asociadas al proceso. |
+
+### Campos de cada elemento en `fuentes`
+
+| Campo | Tipo | Descripción |
+| --- | --- | --- |
+| `fuente` | `string` | Identificador normalizado de la fuente judicial (ver tabla siguiente). |
+| `activa` | `boolean` | Indica si la vigilancia está activa en esta fuente para el proceso. |
+| `fechaUltimaConsulta` | `string \| null` | Fecha de última consulta de vigilancia sobre la fuente. **Temporalmente siempre `null` en el Ciclo 1.** |
+| `fechaUltimaActuacion` | `string \| null` | Fecha de la última actuación registrada en esa fuente (`YYYY-MM-DD`, zona `America/Bogota`). |
+
+## Valores posibles de `fuente`
+
+El gateway traduce los códigos internos de fuente judicial a identificadores estables en `kebab-case`:
+
+| Valor de `fuente` | Qué fuente representa |
+| --- | --- |
+| `rama` | Consulta de procesos de la Rama Judicial tradicional. |
+| `tyba` | Sistema Justicia XXI Web (TYBA). |
+| `unificada` | Consulta de Procesos Nacional Unificada (CPNU). |
+| `estados-electronicos` | Estados electrónicos publicados por despachos judiciales. |
+| `samai` | Jurisdicción de lo contencioso administrativo (SAMAI / Consejo de Estado). |
+| `siugj` | Sistema Integrado Único de Gestión Judicial (SIUGJ). |
+| `publicaciones-procesales` | Publicaciones procesales de la Rama Judicial. |
+| `sfc` | Superintendencia Financiera de Colombia (SFC). |
+| `desconocido` | Valor de respaldo cuando existe un código de fuente aún no catalogado, evitando que el listado falle en tu integración. |
+
+## Próximamente en el Ciclo 2
 
 <Info>
-  Próximamente: las operaciones avanzadas sobre procesos se habilitarán en las siguientes entregas del API Gateway.
+  Próximamente: las operaciones avanzadas sobre procesos se habilitarán en el Ciclo 2 del API Gateway.
 </Info>
 
-- **Detalle de proceso:** ficha consolidada con partes, despacho, fuentes activas y metadatos del expediente.
+- **Detalle de proceso:** ficha consolidada con metadatos ampliados del expediente.
 - **Actuaciones unificadas:** historial de actuaciones consolidadas de las distintas fuentes judiciales.
 - **Documentos y anexos:** consulta y descarga de archivos asociados a actuaciones y estados.
 - **Estados electrónicos y pantallazos:** consulta de publicaciones procesales, estados y evidencias visuales.
 - **Riesgos:** consulta de alertas y clasificación de riesgo sobre el proceso.
 
-Puedes revisar la distribución completa en el grupo [2. Procesos](/referencia/procesos/proximamente) dentro de la Referencia de la API.
+Revisa la especificación interactiva en [Listar procesos](/referencia/procesos/listar-procesos), sigue el recorrido en [Primeros pasos](/primeros-pasos) o consulta el índice completo en [2. Procesos](/referencia/procesos/proximamente).
