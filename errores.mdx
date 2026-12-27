@@ -1,28 +1,76 @@
 ---
 title: "Errores"
-description: "Conoce el formato estándar de errores y el identificador de solicitud que devuelve el API Gateway de Monolegal."
+description: "Interpreta el formato único de error, usa X-Request-Id e idSolicitud para soporte y conoce los 9 códigos de error del contrato."
 ---
 
-Todas las respuestas de error del API Gateway utilizan una única estructura JSON para que tu integración pueda manejar fallos de manera predecible, sin exponer mensajes internos de la plataforma.
+Todas las respuestas de error del API Gateway utilizan una única estructura JSON. El gateway nunca expone trazas ni mensajes internos crudos de los servicios subyacentes, para que puedas manejar cada fallo de forma predecible en tu integración.
 
-## Estructura estándar de error
+## Estructura única de error
 
-```json
-{
-  "codigo": "token-invalido",
-  "mensaje": "El token de acceso no es válido o ha expirado.",
-  "detalle": null,
-  "idSolicitud": "req_01JEXAMPLE0000000000000000"
-}
-```
+Cada respuesta con código HTTP `4xx` o `5xx` devuelve exactamente cuatro propiedades:
 
 | Campo | Tipo | Descripción |
 | --- | --- | --- |
-| `codigo` | `string` | Identificador estable en formato `kebab-case` para manejar el error por código. |
+| `codigo` | `string` | Identificador estable en formato `kebab-case` definido por el contrato. Usa siempre este campo en tu lógica de control, no el texto de `mensaje`. |
 | `mensaje` | `string` | Explicación clara en español orientada al integrador. |
-| `detalle` | `string \| null` | Información adicional del error cuando aplica; llega en `null` si no hay detalle extra. |
-| `idSolicitud` | `string` | Identificador único de trazabilidad correspondiente al encabezado `X-Request-Id`. |
+| `detalle` | `string \| null` | Información adicional segura cuando aplica (por ejemplo, el campo o parámetro inválido en `400 solicitud-invalida`). Llega en `null` cuando no hay detalle adicional seguro para exponer. |
+| `idSolicitud` | `string` | Identificador único de correlación generado por el gateway, idéntico al encabezado de respuesta `X-Request-Id`. |
 
-## Trazabilidad con `X-Request-Id`
+### Ejemplos de respuestas de error
 
-Cada respuesta de la API incluye el encabezado HTTP `X-Request-Id`. Si necesitas reportar un incidente en el [Centro de ayuda de Monolegal](https://helpcenter.monolegal.co), comparte ese identificador junto con la fecha y hora aproximada de la llamada.
+<CodeGroup>
+```json 400 solicitud-invalida
+{
+  "codigo": "solicitud-invalida",
+  "mensaje": "Los parámetros de consulta no son válidos.",
+  "detalle": "El parámetro tamano debe estar entre 1 y 100.",
+  "idSolicitud": "req-0193f8a2b4d1"
+}
+```
+
+```json 401 credenciales-invalidas
+{
+  "codigo": "credenciales-invalidas",
+  "mensaje": "Las credenciales proporcionadas no son válidas.",
+  "detalle": null,
+  "idSolicitud": "req-0193f8a2b4c6"
+}
+```
+
+```json 401 token-invalido
+{
+  "codigo": "token-invalido",
+  "mensaje": "El token de acceso es inválido o ha expirado.",
+  "detalle": null,
+  "idSolicitud": "req-0193f8a2b4d2"
+}
+```
+</CodeGroup>
+
+## Relación entre `X-Request-Id` y `idSolicitud`
+
+- **Presente en todas las respuestas:** tanto en respuestas `2xx` exitosas como en respuestas `4xx`/`5xx`, el gateway devuelve el encabezado HTTP `X-Request-Id`.
+- **Coincidencia exacta:** en toda respuesta de error, el campo `idSolicitud` del cuerpo JSON contiene exactamente el mismo valor que el encabezado `X-Request-Id`.
+- **Cómo usarlo en soporte:** registra `X-Request-Id` en tus logs por cada llamada relevante. Si necesitas reportar un incidente en el [Centro de ayuda de Monolegal](https://helpcenter.monolegal.co), comparte el `idSolicitud`, el endpoint invocado y la hora aproximada de la solicitud (nunca incluyas contraseñas ni tokens).
+
+## Catálogo completo de códigos de error
+
+| HTTP | `codigo` | Cuándo ocurre | Acción recomendada |
+| --- | --- | --- | --- |
+| `400` | `solicitud-invalida` | Faltan campos obligatorios, el formato del correo es inválido, el JSON está mal formado o los parámetros de paginación están fuera de rango (`pagina < 1` o `tamano` fuera de `1..100`). | Lee `detalle`, corrige los parámetros o el cuerpo enviado y vuelve a intentar solo tras ajustar la solicitud. |
+| `401` | `credenciales-invalidas` | En `POST /v1/auth/token`, el correo o la contraseña no son válidos o la cuenta está inactiva. El mensaje es genérico para no revelar qué dato falló. | Revisa las credenciales configuradas de tu cuenta de Expediente Digital. No reintentes automáticamente en bucle. |
+| `401` | `token-invalido` | En endpoints protegidos (como `GET /v1/procesos`), falta el encabezado `Authorization`, no usa el formato `Bearer <token>`, o el JWT expiró o es inválido. | Solicita un nuevo token en [Obtener token](/referencia/autenticacion-y-cuenta/obtener-token) y reintenta la operación una vez. |
+| `403` | `sin-permiso` | El token es válido, pero la cuenta autenticada no tiene permisos para acceder al recurso solicitado. | Verifica los permisos de tu cuenta en Monolegal o escala el `idSolicitud` al soporte. |
+| `404` | `no-encontrado` | La ruta o el recurso específico solicitado no existe o no pertenece a tu cuenta. Recuerda que un listado sin coincidencias en `GET /v1/procesos` responde `200 OK` con `procesos: []`, no `404`. | Comprueba la ruta y los identificadores enviados en la solicitud. |
+| `409` | `conflicto` | La operación entra en conflicto con el estado actual del recurso (por ejemplo, duplicidad al registrar recursos en entregas futuras). | Consulta el estado actual del recurso antes de reintentar la operación. |
+| `502` | `servicio-con-error` | Un servicio interno de Monolegal respondió con error inesperado (`5xx`, o un `400`/`403` de contrato interno en autenticación) o entregó una carga no interpretable. | En operaciones de lectura (`GET`), reintenta con espera progresiva; si persiste, reporta el `idSolicitud`. |
+| `504` | `tiempo-agotado` | Un servicio interno superó el tiempo máximo de espera del gateway (30 segundos). | Reintenta con espera progresiva únicamente en lecturas (`GET`) y conserva el `idSolicitud` si el fallo se repite. |
+| `500` | `error-interno` | Ocurrió un error interno inesperado dentro del API Gateway. | Registra el `idSolicitud` y el encabezado `X-Request-Id`; reintenta solo en lecturas y escala al Centro de ayuda si el problema continúa. |
+
+## Recomendaciones para tu cliente HTTP
+
+- **Evalúa siempre `codigo`, no `mensaje`:** los textos en español pueden mejorarse con el tiempo, pero los nueve valores de `codigo` forman parte estable del contrato.
+- **Reintenta solo fallos transitorios en lecturas:** aplica espera exponencial con un máximo de reintentos acotado para `502`, `504` o fallas de red en peticiones `GET`. No reintentes automáticamente errores `400`, `401 credenciales-invalidas`, `403`, `404` ni `409`.
+- **Renueva sesión ante `401 token-invalido`:** implementa un único reintento tras obtener un token nuevo en `POST /v1/auth/token`.
+
+Revisa el flujo completo en [Primeros pasos](/primeros-pasos) o vuelve a [Autenticación](/autenticacion).

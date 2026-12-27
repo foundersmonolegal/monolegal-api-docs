@@ -1,24 +1,46 @@
 ---
 title: "Autenticación"
-description: "Usa el token JWT de tu cuenta de Monolegal para autenticar cada solicitud al API Gateway."
+description: "Obtén tu token JWT con tus credenciales de Monolegal, envíalo como Bearer y renueva tu sesión de forma segura."
 ---
 
-El API Gateway de Monolegal utiliza el mismo **token JWT** del portal de Expediente Digital. No necesitas generar llaves adicionales ni configurar un proveedor OAuth separado.
+import EjemplosObtenerToken from "/snippets/ejemplos-obtener-token.mdx";
 
-## Cómo funciona
+El API Gateway de Monolegal utiliza el mismo **token JWT** del portal Expediente Digital. No necesitas generar llaves de API ni configurar un flujo OAuth independiente: el gateway recibe tu token en cada solicitud protegida, lo reenvía a los servicios internos y nunca lo almacena.
 
-1. Envía una solicitud `POST` a `/v1/auth/token` con las credenciales de tu cuenta para obtener un token vigente.
-2. Envía el token en el encabezado HTTP `Authorization` en cada petición protegida:
+## Flujo de autenticación
+
+1. **Solicita tu token:** envía `email` y `password` mediante `POST /v1/auth/token` (endpoint público, sin encabezado `Authorization`).
+2. **Lee `token` y `expiraEn`:** la respuesta `200 OK` entrega el JWT y su fecha de vencimiento en formato ISO 8601 con zona horaria `America/Bogota` (o `null` si el token emitido no trae atributo `exp`).
+3. **Envía el token en cada petición protegida:** agrega el encabezado HTTP `Authorization` con el esquema `Bearer`:
 
 ```http
-Authorization: Bearer <tu_token_jwt>
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5MDAwMSIsImV4cCI6MTgwMzI5OTQwMH0.firma_ficticia_ejemplo
 ```
 
-3. Cuando el token expire, solicita uno nuevo con el mismo endpoint de autenticación.
+4. **Renueva antes del vencimiento:** usa `expiraEn` para pedir un nuevo token antes de que caduque. Si una petición protegida responde `401 token-invalido`, solicita un nuevo token en `POST /v1/auth/token` y repite la llamada una vez.
 
-## Recomendaciones de seguridad
+## Ejemplo de solicitud en cuatro lenguajes
 
-- Almacena tus credenciales y tokens únicamente en variables de entorno o en el gestor de secretos de tu aplicación.
-- Nunca publiques tokens en repositorios, registros de consola ni capturas de pantalla.
+<EjemplosObtenerToken />
 
-Consulta el detalle del recurso en [Obtener token](/referencia/autenticacion-y-cuenta/obtener-token).
+## Diferencia entre los dos errores `401`
+
+El contrato separa explícitamente un rechazo de credenciales de un problema con el token de sesión para que tu código reaccione de forma distinta en cada caso:
+
+| Código HTTP | `codigo` | Dónde ocurre | Causa | Qué debes hacer |
+| --- | --- | --- | --- | --- |
+| `401` | `credenciales-invalidas` | `POST /v1/auth/token` | El correo o la contraseña no son válidos o la cuenta está inactiva. El mensaje es genérico por seguridad. | Verifica las credenciales configuradas. No reintentes automáticamente en bucle. |
+| `401` | `token-invalido` | Endpoints protegidos (como `GET /v1/procesos`) | Falta el encabezado `Authorization`, no comienza con `Bearer `, o el JWT expiró o fue alterado. | Solicita un nuevo token en `POST /v1/auth/token` y reintenta la operación una vez. |
+
+<Note>
+  Si el servicio interno de autenticación falla por un problema de contrato o de disponibilidad (por ejemplo un error interno `400`, `403` o `5xx`), el gateway responde `502 servicio-con-error` y nunca lo enmascara como `401 credenciales-invalidas`.
+</Note>
+
+## Buenas prácticas de seguridad
+
+- **Guarda tus credenciales en secretos:** usa variables de entorno o el gestor de secretos de tu infraestructura; nunca las escribas en código fuente ni repositorios.
+- **No registres información sensible:** evita imprimir en logs el cuerpo de `POST /v1/auth/token`, contraseñas o el encabezado `Authorization`.
+- **Usa siempre HTTPS:** envía las peticiones únicamente contra `https://api.monolegal.co/v1`.
+- **Conserva `X-Request-Id`:** registra el identificador de trazabilidad de cada respuesta para facilitar soporte sin exponer credenciales.
+
+Consulta el esquema completo en [Obtener token](/referencia/autenticacion-y-cuenta/obtener-token), continúa con el recorrido en [Primeros pasos](/primeros-pasos) o revisa el catálogo completo en [Errores](/errores).
